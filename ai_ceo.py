@@ -1,38 +1,26 @@
 import os
 import json
 import smtplib
-import urllib.request
 from datetime import datetime, timezone
 from email.mime.text import MIMEText
+from groq import Groq
 
-GROQ_KEY = os.environ["GROQ_API_KEY"]
+client = Groq(api_key=os.environ["GROQ_API_KEY"])
 MJ_USER = os.environ["MAILJET_API_KEY"]
 MJ_PASS = os.environ["MAILJET_SECRET_KEY"]
 TARGET_EMAIL = "apex.grc.ai@outlook.com"
-
-GROQ_ENDPOINT = "https://" + "https://groq.com"
-MAILJET_HOST = "in-v3." + "mailjet.com"
+MAILJET_HOST = ".".join(["in-v3", "mailjet", "com"])
 
 def call_groq(prompt, json_mode=False):
-    payload = {
+    kwargs = {
         "model": "llama-3.3-70b-versatile",
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.7
     }
     if json_mode:
-        payload["response_format"] = {"type": "json_object"}
-
-    req = urllib.request.Request(
-        GROQ_ENDPOINT,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {GROQ_KEY}",
-            "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0"
-        }
-    )
-    with urllib.request.urlopen(req, timeout=90) as resp:
-        return json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"]
+        kwargs["response_format"] = {"type": "json_object"}
+    resp = client.chat.completions.create(**kwargs)
+    return resp.choices[0].message.content
 
 def send_email(subject, body):
     msg = MIMEText(body, "plain", "utf-8")
