@@ -21,6 +21,9 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Install Groq SDK
+        run: pip install groq
+
       - name: Run Autonomous AI CEO
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
